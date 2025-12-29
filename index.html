@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Ledger Pro - Auto-Voice Add</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --bg: #f3f3f3; --key-bg: #ffffff; --key-border: #e5e5e5; --key-text: #202020;
+            --ms-blue: #0067c0; --text: #202020; --tape-bg: #ffffff; --tape-text: #000000;
+            --note: #0067c0; --val: #000000; --sep: #e5e5e5;
+            --cr-indicator: #107c10; --dr-color: #d83b01; --radius: 8px;
+        }
+
+        /* THEME SUITE */
+        body.theme-light { --bg: #f3f3f3; --key-bg: #ffffff; --key-border: #e5e5e5; --key-text: #000000; --text: #000000; --tape-bg: #ffffff; --tape-text: #000000; --sep: #e5e5e5; --ms-blue: #0067c0; --note: #0067c0; --radius: 8px; }
+        body.theme-excel { --bg: #107c10; --key-bg: #ffffff; --key-border: #e2e2e2; --key-text: #107c10; --text: #ffffff; --tape-bg: #ffffff; --tape-text: #000000; --ms-blue: #107c10; --note: #107c10; --sep: #d1e6d8; }
+        body.theme-word { --bg: #2b579a; --key-bg: #ffffff; --key-border: #e2e2e2; --key-text: #2b579a; --text: #ffffff; --tape-bg: #ffffff; --tape-text: #000000; --ms-blue: #2b579a; --note: #2b579a; --sep: #dae3f3; }
+        body.theme-teams { --bg: #464775; --key-bg: #f5f5f5; --key-border: #edebe9; --key-text: #464775; --text: #ffffff; --tape-bg: #ffffff; --tape-text: #000000; --ms-blue: #6264a7; --note: #6264a7; --sep: #e2e2f0; }
+        body.theme-powerpoint { --bg: #b7472a; --key-bg: #ffffff; --key-border: #f3f2f1; --key-text: #b7472a; --text: #ffffff; --tape-bg: #ffffff; --tape-text: #000000; --ms-blue: #b7472a; --note: #b7472a; --sep: #fbe9e7; }
+        body.theme-azure { --bg: #0078d4; --key-bg: #1a1a1a; --key-border: #333333; --key-text: #ffffff; --text: #ffffff; --tape-bg: #111111; --tape-text: #ffffff; --ms-blue: #50e6ff; --note: #50e6ff; --sep: #333333; }
+        body.theme-outlook { --bg: #0078d4; --key-bg: #ffffff; --key-border: #c8c8c8; --key-text: #0078d4; --text: #ffffff; --tape-bg: #ffffff; --tape-text: #000000; --ms-blue: #0078d4; --note: #0078d4; --sep: #c8c8c8; }
+        body.theme-midnight { --bg: #000000; --key-bg: #1a1a1a; --key-border: #333333; --key-text: #ffffff; --text: #ffffff; --tape-bg: #111111; --tape-text: #ffffff; --sep: #404040; --ms-blue: #60cdff; --note: #60cdff; }
+        body.theme-win10 { --bg: #000000; --key-bg: #202020; --key-border: #444444; --key-text: #ffffff; --text: #ffffff; --tape-bg: #000000; --tape-text: #ffffff; --sep: #333333; --ms-blue: #0078d4; --note: #0078d4; --radius: 0px; }
+        body.theme-vista { --bg: #1a5c96; --key-bg: rgba(255,255,255,0.8); --key-border: #ffffff; --key-text: #000000; --text: #ffffff; --tape-bg: rgba(255,255,255,0.9); --tape-text: #000000; --ms-blue: #1a5c96; --note: #1a5c96; --sep: #adb9ca; --radius: 10px; }
+        body.theme-xp { --bg: #245edb; --key-bg: #f0f0f0; --key-border: #003ac5; --key-text: #000000; --text: #ffffff; --tape-bg: #ffffff; --tape-text: #000000; --sep: #d3d3d3; --ms-blue: #245edb; --note: #245edb; --radius: 5px; }
+        body.theme-classic { --bg: #008080; --key-bg: #c0c0c0; --key-border: #ffffff; --key-text: #000000; --text: #000000; --tape-bg: #c0c0c0; --tape-text: #000000; --sep: #808080; --ms-blue: #000080; --note: #000080; --radius: 0px; }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+        input { user-select: text !important; }
+
+        body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; height: 100svh; display: flex; flex-direction: column; overflow: hidden; transition: 0.2s; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; height: 60px; margin-top: env(safe-area-inset-top); }
+        .btn-ui { background: var(--key-bg); color: var(--key-text); border: 1px solid var(--key-border); padding: 8px 12px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
+        select { background: var(--key-bg); color: var(--key-text); border: 1px solid var(--key-border); padding: 6px; border-radius: 4px; font-size: 0.8rem; outline: none; font-weight: 600; width: 140px; }
+
+        .tape-container { flex: 1; background: var(--tape-bg); margin: 15px; border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--sep); box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+        #history-roll { flex: 1; overflow-y: auto; padding: 20px; color: var(--tape-text); }
+
+        .row { display: flex; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--sep); width: 100%; gap: 10px; }
+        .symbol { font-size: 1.1rem; font-weight: 700; margin-top: -2px; }
+        .cr .symbol { color: var(--cr-indicator); }
+        .dr .symbol { color: var(--dr-color); }
+        
+        .note-text { color: var(--note); font-weight: 600; flex: 1; font-size: 0.95rem; line-height: 1.4; word-break: break-word; white-space: normal; }
+        .val-text { font-family: 'Consolas', monospace; font-size: 1.1rem; font-weight: 700; color: var(--tape-text); white-space: nowrap; text-align: right; min-width: fit-content; }
+
+        .input-section { padding: 15px; background: var(--bg); border-top: 1px solid var(--sep); width: 100%; }
+        .note-wrapper { display: flex; gap: 8px; margin-bottom: 10px; }
+        #note-field { flex: 1; border: 2px solid var(--key-border); border-radius: 6px; padding: 12px; font-size: 1rem; background: var(--key-bg); color: var(--key-text); outline: none; }
+        
+        .mic-btn { width: 50px; background: var(--ms-blue); border: none; border-radius: 4px; color: white; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
+        .mic-btn.listening { background: var(--dr-color); animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        .mode-bar { display: flex; gap: 4px; margin-bottom: 10px; }
+        .m-btn { flex: 1; padding: 10px; border-radius: 4px; border: 1px solid var(--key-border); font-weight: 700; background: var(--key-bg); color: var(--key-text); font-size: 0.75rem; }
+        .m-btn.active.dr { background: var(--dr-color); color: white; border: none; }
+        .m-btn.active.cr { background: var(--cr-indicator); color: white; border: none; }
+
+        .display-row { display: flex; justify-content: space-between; align-items: flex-end; width: 100%; }
+        #live-input { font-size: 2.5rem; font-weight: 700; color: var(--text); pointer-events: none; }
+        #grand-total-display { font-size: 0.9rem; font-weight: 700; color: var(--ms-blue); background: var(--key-bg); padding: 4px 8px; border-radius: 4px; }
+
+        .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--key-border); padding: 1px; padding-bottom: env(safe-area-inset-bottom); touch-action: none; }
+        .key { height: 65px; border: none; background: var(--key-bg); color: var(--key-text); font-size: 1.4rem; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+        .key.pressed { background: var(--sep) !important; }
+        .key.eq { background: var(--ms-blue); color: #fff; font-weight: 700; font-size: 0.9rem; }
+
+        #edit-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 3000; display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(5px); }
+        .edit-card { background: var(--bg); width: 100%; max-width: 380px; border-radius: 12px; padding: 20px; border: 1px solid var(--key-border); }
+
+        #history-modal { position: fixed; inset: 0; background: var(--bg); z-index: 2000; display: none; flex-direction: column; padding: 20px; }
+        .summary-card { background: var(--key-bg); padding: 15px; border-radius: 8px; border: 2px solid var(--ms-blue); text-align: center; margin-bottom: 15px; color: var(--key-text); }
+        
+        .sharing-clone { position: absolute !important; top: -9999px !important; left: 0 !important; display: flex !important; flex-direction: column !important; height: auto !important; overflow: visible !important; }
+    </style>
+</head>
+<body class="theme-light">
+
+    <div class="header">
+        <select id="theme-sel" onchange="applyTheme(this.value)">
+            <option value="light">Windows Light</option>
+            <option value="excel">MS Excel</option>
+            <option value="word">MS Word</option>
+            <option value="teams">MS Teams</option>
+            <option value="powerpoint">MS PowerPoint</option>
+            <option value="azure">MS Azure</option>
+            <option value="outlook">MS Outlook</option>
+            <option value="midnight">Midnight (Dark)</option>
+            <option value="win10">Win 10 Dark</option>
+            <option value="vista">Win Vista</option>
+            <option value="xp">Win XP</option>
+            <option value="classic">Win Classic</option>
+        </select>
+        <div style="display:flex; gap:8px;">
+            <button class="btn-ui" onclick="manualSave()">Save</button>
+            <button class="btn-ui" onclick="toggleHistory(true)">History</button>
+        </div>
+    </div>
+
+    <div class="tape-container" id="capture-box">
+        <div id="history-roll"></div>
+        <div class="input-section">
+            <div id="dynamic-entry-ui">
+                <div class="note-wrapper">
+                    <input type="text" id="note-field" placeholder="Entry Note" autocomplete="off" enterkeyhint="done">
+                    <button class="mic-btn" id="voice-btn" onclick="startVoice()">🎤</button>
+                </div>
+                <div class="mode-bar">
+                    <button id="mode-dr" class="m-btn active dr" onclick="setMode('dr')">GIVE (↓)</button>
+                    <button id="mode-cr" class="m-btn cr" onclick="setMode('cr')">GET (↑)</button>
+                </div>
+            </div>
+            <div class="display-row">
+                <div id="grand-total-display">BALANCE: ↑ 0</div>
+                <div id="live-input">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="keypad" id="main-keypad">
+        <div class="key" data-val="AC" style="color:var(--dr-color)">C</div>
+        <div class="key" data-val="DEL">⌫</div>
+        <div class="key" data-val="0">0</div> 
+        <div class="key eq" data-val="+">NEXT</div>
+        <div class="key" data-val="7">7</div><div class="key" data-val="8">8</div><div class="key" data-val="9">9</div>
+        <div class="key" data-val="SHARE" style="font-size: 0.7rem; color:var(--ms-blue)">SHARE</div>
+        <div class="key" data-val="4">4</div><div class="key" data-val="5">5</div><div class="key" data-val="6">6</div>
+        <div class="key eq" data-val="=">DONE</div>
+        <div class="key" data-val="1">1</div><div class="key" data-val="2">2</div><div class="key" data-val="3">3</div>
+        <div class="key" data-val=".">.</div>
+    </div>
+
+    <div id="edit-modal">
+        <div class="edit-card">
+            <h3 style="margin-bottom:20px; color:var(--text)">Modify Entry</h3>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+                <input type="text" id="edit-note-field" style="padding:12px; border:1px solid var(--key-border); background:var(--key-bg); color:var(--key-text); border-radius:6px;">
+                <input type="number" id="edit-val-field" style="padding:12px; border:1px solid var(--key-border); background:var(--key-bg); color:var(--key-text); border-radius:6px;">
+            </div>
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button onclick="saveEdit()" class="btn-ui" style="flex:1; background:var(--ms-blue); color:white; border:none;">Update</button>
+                <button onclick="deleteEntry()" class="btn-ui" style="flex:1; background:var(--dr-color); color:white; border:none;">Delete</button>
+            </div>
+            <button onclick="closeEdit()" class="btn-ui" style="width:100%; margin-top:10px;">Cancel</button>
+        </div>
+    </div>
+
+    <div id="history-modal">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+            <h2 style="font-size: 1.1rem; font-weight: 700; color:var(--text)">Account History</h2>
+            <button class="btn-ui" onclick="toggleHistory(false)" style="background:var(--dr-color); color:white; border:none;">Close</button>
+        </div>
+        <div class="summary-card" id="hist-total-sum">Total History Balance: ↑ 0</div>
+        <div id="log-list-content" style="flex:1; overflow-y:auto;"></div>
+    </div>
+
+<script>
+    const STORAGE_KEY = "LEDGER_MODERN_V1";
+    const THEME_KEY = "LEDGER_THEME_MODERN";
+    
+    let currentVal = "0", tape = [], total = 0, isResultMode = false, tapeDate = "", currentMode = "dr", activeHistoryId = null, editingIndex = null;
+
+    const noteField = document.getElementById('note-field');
+    const entryUI = document.getElementById('dynamic-entry-ui');
+    const keypadContainer = document.getElementById('main-keypad');
+
+    noteField.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); noteField.blur(); }
+    });
+
+    keypadContainer.addEventListener('touchstart', (e) => {
+        const key = e.target.closest('.key');
+        if (!key) return;
+        e.preventDefault(); 
+        key.classList.add('pressed');
+        const val = key.getAttribute('data-val');
+        if (val === 'SHARE') shareVisual(); else handle(val);
+    });
+
+    keypadContainer.addEventListener('touchend', (e) => {
+        const key = e.target.closest('.key');
+        if (key) key.classList.remove('pressed');
+    });
+
+    function applyTheme(t) { document.body.className = 'theme-' + t; localStorage.setItem(THEME_KEY, t); }
+
+    function setMode(m) {
+        currentMode = m;
+        document.getElementById('mode-dr').classList.toggle('active', m === 'dr');
+        document.getElementById('mode-cr').classList.toggle('active', m === 'cr');
+    }
+
+    function handle(v) {
+        if(v === 'AC') {
+            currentVal = "0"; tape = []; total = 0; noteField.value = ""; tapeDate = "";
+            activeHistoryId = null; isResultMode = false; entryUI.style.display = 'block';
+        } else if(v === 'DEL') {
+            if (isResultMode) { isResultMode = false; entryUI.style.display = 'block'; currentVal = "0"; }
+            else { currentVal = currentVal.length > 1 ? currentVal.slice(0, -1) : "0"; }
+        } else if(v === '+' || v === '=') {
+            commitLine(v);
+        } else {
+            if(isResultMode) { currentVal = v; isResultMode = false; entryUI.style.display = 'block'; noteField.value = ""; }
+            else if(currentVal === "0") currentVal = v;
+            else currentVal += v;
+        }
+        render();
+    }
+
+    function commitLine(op) {
+        if (tape.length === 0 && !activeHistoryId) {
+            tapeDate = new Date().toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+        }
+        let val = parseFloat(currentVal) || 0;
+        let noteText = noteField.value.trim();
+        if (isResultMode) {
+            isResultMode = false; entryUI.style.display = 'block';
+            currentVal = "0"; noteField.value = ""; render(); return;
+        }
+        if (op === '=') {
+            if (val !== 0) tape.push({ val, note: noteText, mode: currentMode });
+            calculate(); isResultMode = true; entryUI.style.display = 'none';
+        } else {
+            if (val !== 0 || noteText !== "") {
+                tape.push({ val, note: noteText, mode: currentMode });
+                noteField.value = ""; currentVal = "0";
+                setTimeout(() => { noteField.focus(); }, 150);
+            }
+            calculate();
+        }
+        render();
+    }
+
+    function calculate() { total = tape.reduce((acc, curr) => curr.mode === 'cr' ? acc + curr.val : acc - curr.val, 0); }
+
+    function render() {
+        const roll = document.getElementById('history-roll');
+        let html = tapeDate ? `<div style="font-size:0.7rem; opacity:0.6; text-align:center; margin-bottom:15px; font-weight:700;">${tapeDate.toUpperCase()}</div>` : "";
+        html += tape.map((l, i) => `
+            <div class="row ${l.mode}" onclick="openEdit(${i})">
+                <span class="symbol">${l.mode === 'cr' ? '↑' : '↓'}</span>
+                <span class="note-text">${l.note || 'Entry '+(i+1)}</span>
+                <span class="val-text">${l.val.toLocaleString()}</span>
+            </div>
+        `).join('');
+        roll.innerHTML = html;
+        document.getElementById('live-input').innerText = isResultMode ? Math.abs(total).toLocaleString() : currentVal;
+        document.getElementById('grand-total-display').innerHTML = `BALANCE: ${total >= 0 ? '↑' : '↓'} ${Math.abs(total).toLocaleString()}`;
+        roll.scrollTop = roll.scrollHeight;
+    }
+
+    function openEdit(i) {
+        editingIndex = i;
+        document.getElementById('edit-note-field').value = tape[i].note;
+        document.getElementById('edit-val-field').value = tape[i].val;
+        document.getElementById('edit-modal').style.display = 'flex';
+    }
+    function closeEdit() { document.getElementById('edit-modal').style.display = 'none'; }
+    function saveEdit() {
+        const newVal = parseFloat(document.getElementById('edit-val-field').value);
+        if (!isNaN(newVal)) {
+            tape[editingIndex].note = document.getElementById('edit-note-field').value;
+            tape[editingIndex].val = newVal;
+            calculate(); render(); closeEdit();
+        }
+    }
+    function deleteEntry() { tape.splice(editingIndex, 1); calculate(); render(); closeEdit(); }
+
+    function manualSave() {
+        if (tape.length === 0) return;
+        let logs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        if (activeHistoryId) {
+            let idx = logs.findIndex(x => x.id === activeHistoryId);
+            if (idx !== -1) { logs[idx].tape = JSON.parse(JSON.stringify(tape)); logs[idx].total = total; }
+        } else {
+            activeHistoryId = Date.now();
+            logs.unshift({ id: activeHistoryId, date: tapeDate, total: total, tape: JSON.parse(JSON.stringify(tape)) });
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+        alert("Session Saved");
+    }
+
+    function toggleHistory(show) { document.getElementById('history-modal').style.display = show ? 'flex' : 'none'; if(show) displayHistory(); }
+
+    function displayHistory() {
+        const list = document.getElementById('log-list-content');
+        const sumBox = document.getElementById('hist-total-sum');
+        let logs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        let cumulative = logs.reduce((acc, curr) => acc + curr.total, 0);
+        sumBox.innerHTML = `Total History Balance: ${cumulative >= 0 ? '↑' : '↓'} ${Math.abs(cumulative).toLocaleString()}`;
+        list.innerHTML = logs.map(h => `
+            <div style="background:var(--key-bg); padding:12px; border-radius:8px; margin-bottom:10px; border:1px solid var(--sep); display:flex; justify-content:space-between; align-items:center;">
+                <div><small style="color:var(--note)">${h.date}</small><br><b style="color:var(--key-text)">${h.total >= 0 ? '↑' : '↓'} ${Math.abs(h.total).toLocaleString()}</b></div>
+                <div style="display:flex; gap:5px;"><button class="btn-ui" onclick="openLog(${h.id})">Open</button><button class="btn-ui" style="color:red" onclick="deleteLog(${h.id})">Del</button></div>
+            </div>
+        `).join('') || '<p style="text-align:center; opacity:0.5; margin-top:20px;">No history</p>';
+    }
+
+    window.openLog = (id) => {
+        let logs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        let h = logs.find(x => x.id === id);
+        if(h) {
+            activeHistoryId = h.id; tape = JSON.parse(JSON.stringify(h.tape));
+            total = h.total; tapeDate = h.date; isResultMode = true;
+            entryUI.style.display = 'none'; render(); toggleHistory(false);
+        }
+    };
+
+    window.deleteLog = (id) => {
+        let logs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]').filter(x => x.id !== id);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+        if(activeHistoryId === id) activeHistoryId = null;
+        displayHistory();
+    };
+
+    async function shareVisual() {
+        if (tape.length === 0) return;
+        const original = document.getElementById('capture-box');
+        const clone = original.cloneNode(true);
+        clone.classList.add('sharing-clone');
+        clone.style.width = original.offsetWidth + "px";
+        const roll = clone.querySelector('#history-roll');
+        roll.style.height = "auto";
+        roll.style.overflow = "visible";
+        document.body.appendChild(clone);
+        try {
+            const canvas = await html2canvas(clone, { backgroundColor: getComputedStyle(document.body).getPropertyValue('--bg'), scale: 2 });
+            document.body.removeChild(clone);
+            canvas.toBlob(async (blob) => {
+                const file = new File([blob], 'ledger.png', { type: 'image/png' });
+                if (navigator.share) await navigator.share({ files: [file] });
+                else { const link = document.createElement('a'); link.download = 'ledger.png'; link.href = URL.createObjectURL(blob); link.click(); }
+            });
+        } catch (e) { console.error(e); if(document.body.contains(clone)) document.body.removeChild(clone); }
+    }
+
+    // AUTO-ADD VOICE LOGIC
+    function startVoice() {
+        const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Speech) return;
+        const rec = new Speech();
+        const btn = document.getElementById('voice-btn');
+        
+        rec.onstart = () => btn.classList.add('listening');
+        rec.onend = () => btn.classList.remove('listening');
+        
+        rec.onresult = (e) => {
+            const originalText = e.results[0][0].transcript.toLowerCase();
+            const numMatch = originalText.match(/\d+/);
+            
+            if (numMatch) {
+                currentVal = numMatch[0];
+                let cleanedNote = originalText
+                    .replace(numMatch[0], "")
+                    .replace(/\b(rs|rupees|rupee|for|to|and|spent|gave|got)\b/g, "")
+                    .trim();
+                
+                noteField.value = cleanedNote ? cleanedNote.charAt(0).toUpperCase() + cleanedNote.slice(1) : "Voice Entry";
+                
+                // --- THE AUTO-ADD LOGIC ---
+                // We call commitLine with '+' to simulate the NEXT button press
+                commitLine('+');
+                
+            } else {
+                // If no number, just put text in field but don't add yet
+                noteField.value = originalText;
+                noteField.focus();
+            }
+            render();
+        };
+        rec.start();
+    }
+
+    window.onload = () => {
+        const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+        applyTheme(savedTheme);
+        document.getElementById('theme-sel').value = savedTheme;
+    };
+</script>
+</body>
+</html>
